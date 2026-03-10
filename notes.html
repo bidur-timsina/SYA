@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Study Notes — Shubha Yatra Academy</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="scroll-bar" id="scrollBar"></div>
+<div id="portalChrome"></div>
+
+<main class="content">
+  <!-- NOTES LIST -->
+  <div id="notesSection" class="page-section" style="padding:24px 28px 80px; max-width:1100px">
+    <div class="notes-topbar">
+      <div class="notes-heading">Study Notes</div>
+      <div class="notes-cnt" id="notesCnt"></div>
+    </div>
+    <div class="notes-toolbar">
+      <div class="notes-search-wrap">
+        <span class="notes-search-icon">🔍</span>
+        <input class="notes-search-inp" type="text" id="notesQ" placeholder="Search notes…" oninput="renderNotes()"/>
+      </div>
+    </div>
+    <div class="notes-filter-row" id="notesFilter"></div>
+    <div class="notes-grid" id="notesGrid"></div>
+    <div class="notes-empty" id="notesEmpty" style="display:none">
+      <div class="notes-empty-ico">◈</div>
+      <h3>No notes available</h3>
+      <p>Study notes will appear here.</p>
+    </div>
+  </div>
+
+  <!-- NOTE DETAIL VIEW -->
+  <div id="noteDetailSection" style="display:none; padding:24px 28px 80px; max-width:1100px" class="page-section">
+    <button class="note-detail-back" onclick="closeNoteDetail()">← Back to Notes</button>
+    <div class="note-detail-hero">
+      <div class="note-detail-topic" id="detailTopic">Topic</div>
+      <div class="note-detail-title" id="detailTitle">Note Title</div>
+      <div class="note-detail-desc" id="detailDesc">Description</div>
+    </div>
+    <div class="note-detail-section-label">PDF Study Materials — Select a topic to view</div>
+    <div class="note-topics-grid" id="detailTopicsGrid"></div>
+    <div class="note-pdf-viewer" id="notePdfViewer">
+      <div class="note-pdf-toolbar">
+        <div class="note-pdf-toolbar-left">
+          <div class="note-pdf-toolbar-icon">📄</div>
+          <div>
+            <div class="note-pdf-toolbar-title" id="pdfViewerTitle2">PDF Document</div>
+            <div class="note-pdf-toolbar-sub" id="pdfViewerSub">Google Drive</div>
+          </div>
+        </div>
+        <div class="note-pdf-toolbar-actions">
+          <a class="pdf-tool-btn" id="pdfDriveLink" href="#" target="_blank" rel="noopener">↗ Open in Drive</a>
+          <button class="pdf-tool-btn danger" onclick="closeInlinePdf()">✕ Close</button>
+        </div>
+      </div>
+      <div class="note-pdf-frame-wrap">
+        <div class="note-pdf-loading" id="notePdfLoading">
+          <div class="note-pdf-loading-spinner"></div>
+          <div class="note-pdf-loading-text">Loading PDF from Google Drive…</div>
+        </div>
+        <iframe id="notePdfFrame" src="" style="display:none"></iframe>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<button class="btt" id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script src="shared.js"></script>
+<script>
+/* ╔═══════════════════════════════════════════════════════════════╗
+   ║                                                               ║
+   ║   📝  EDIT HERE — STUDY NOTES                                ║
+   ║                                                               ║
+   ║   Each note = one chapter card on the notes page.             ║
+   ║   Each note can have multiple PDFs inside it.                 ║
+   ║                                                               ║
+   ║   TO ADD A NOTE:                                              ║
+   ║     1. Copy any { ... }, block below                          ║
+   ║     2. Paste at the end (before the ];)                       ║
+   ║     3. Change id (next number), title, topic, content         ║
+   ║     4. Add your Google Drive PDF links in the pdfs array      ║
+   ║                                                               ║
+   ║   TO ADD A PDF TO AN EXISTING NOTE:                           ║
+   ║     1. Find the note below                                    ║
+   ║     2. Copy any { label:... }, block inside its pdfs array    ║
+   ║     3. Paste it, change label/icon/driveLink                  ║
+   ║                                                               ║
+   ║   DRIVE LINK FORMAT:                                          ║
+   ║     https://drive.google.com/file/d/YOUR_FILE_ID/view         ║
+   ║                                                               ║
+   ╚═══════════════════════════════════════════════════════════════╝ */
+
+const NOTES = [
+
+  // ── 1. Computer Fundamentals ────────────────────────
+  {
+    id: 1,
+    title: "Computer Fundamentals",
+    topic: "Fundamentals",
+    content: "Introduction to computer systems, hardware vs software, input/output devices, types of memory (RAM, ROM, Cache), storage devices, number systems, and an overview of operating systems.",
+    pdfs: [
+      {
+        label:     "Computer Fundamentals",
+        sub:       "Full chapter notes",
+        icon:      "💻",
+        color:     "rgba(99,179,237,.08)",
+        driveLink: "https://drive.google.com/file/d/1ZjsVU1GU2mGm61_nDTUjvvJEKybIXLt7/view?usp=sharing",
+      },
+     
+    ]
+  },
+
+ 
+  // ── ➕ ADD MORE NOTES — copy this template ──────────
+  // {
+  //   id: 6,
+  //   title: "Your Note Title",
+  //   topic: "Topic Name",
+  //   content: "Short description of what this note covers.",
+  //   pdfs: [
+  //     {
+  //       label:     "PDF Title",
+  //       sub:       "Short subtitle",
+  //       icon:      "📄",
+  //       color:     "rgba(99,179,237,.08)",
+  //       driveLink: "https://drive.google.com/file/d/YOUR_FILE_ID/view",
+  //     },
+  //   ]
+  // },
+
+];
+
+
+/* ╔═══════════════════════════════════════════════════════════════╗
+   ║                                                               ║
+   ║   🛑  STOP — Don't edit below this line                      ║
+   ║       Everything below runs automatically.                    ║
+   ║                                                               ║
+   ╚═══════════════════════════════════════════════════════════════╝ */
+
+const user = requireAuth();
+if (user) document.getElementById("portalChrome").innerHTML = buildPageChrome("notes");
+
+let notesTopic = "All";
+renderNotes();
+
+function renderNotes() {
+  const q = (document.getElementById("notesQ").value || "").toLowerCase().trim();
+  let f = NOTES.slice();
+  if (notesTopic !== "All") f = f.filter(n => n.topic === notesTopic);
+  if (q) f = f.filter(n =>
+    (n.title || "").toLowerCase().includes(q) ||
+    (n.content || "").toLowerCase().includes(q) ||
+    (n.topic || "").toLowerCase().includes(q)
+  );
+
+  // Topic filter tabs
+  const allT = ["All", ...new Set(NOTES.map(n => n.topic).filter(Boolean))];
+  const fEl = document.getElementById("notesFilter"); fEl.innerHTML = "";
+  allT.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "ttab" + (t === notesTopic ? " active" : "");
+    b.textContent = t;
+    b.onclick = () => { notesTopic = t; renderNotes(); };
+    fEl.appendChild(b);
+  });
+
+  document.getElementById("notesCnt").textContent = f.length + " note" + (f.length !== 1 ? "s" : "");
+  const grid = document.getElementById("notesGrid"), empty = document.getElementById("notesEmpty");
+  grid.innerHTML = "";
+  if (!f.length) { empty.style.display = "block"; grid.style.display = "none"; return; }
+  empty.style.display = "none"; grid.style.display = "";
+
+  f.forEach((n, i) => {
+    const c = document.createElement("div");
+    c.className = "note-card"; c.style.animationDelay = (i * .06) + "s"; c.style.cursor = "pointer";
+    const hasPdf = n.pdfs && n.pdfs.length > 0;
+    c.innerHTML =
+      (hasPdf ? '<span class="note-pdf-tag">' + n.pdfs.length + ' PDF' + (n.pdfs.length > 1 ? 's' : '') + '</span>' : '') +
+      '<div class="note-topic-badge">' + esc(n.topic || "") + '</div>' +
+      '<div class="note-title">' + esc(n.title || "Untitled") + '</div>' +
+      '<div class="note-body">' + esc(n.content || "") + '</div>' +
+      '<div class="note-pdf-btn" style="margin-top:14px">Open Notes →</div>';
+    c.onclick = () => openNoteDetail(n.id);
+    grid.appendChild(c);
+  });
+}
+
+function openNoteDetail(nid) {
+  const n = NOTES.find(x => x.id === nid); if (!n) return;
+  document.getElementById("detailTopic").textContent = n.topic || "";
+  document.getElementById("detailTitle").textContent = n.title || "";
+  document.getElementById("detailDesc").textContent = n.content || "";
+  closeInlinePdf();
+
+  const grid = document.getElementById("detailTopicsGrid"); grid.innerHTML = "";
+  const pdfList = n.pdfs || [];
+  if (!pdfList.length) {
+    grid.innerHTML = '<div style="color:var(--text3);font-size:.82rem;padding:16px 0;">No PDF materials available yet.</div>';
+  } else {
+    pdfList.forEach((p, i) => {
+      const hasDrive = p.driveLink && !p.driveLink.includes("PASTE_FILE_ID_HERE");
+      const chip = document.createElement("div");
+      chip.className = "note-topic-chip"; chip.style.animationDelay = (i * .07) + "s";
+      chip.innerHTML =
+        (hasDrive ? '<span class="chip-pdf-tag">PDF</span>' : '') +
+        '<div class="chip-icon" style="background:' + esc(p.color || "rgba(99,179,237,.08)") + '">' + esc(p.icon || "📄") + '</div>' +
+        '<div class="chip-label">' + esc(p.label || "Notes") + '</div>' +
+        '<div class="chip-sub">' + esc(p.sub || "") + '</div>' +
+        '<div class="chip-arrow">' + (hasDrive ? "View PDF ↓" : "Coming soon") + '</div>';
+      if (hasDrive) chip.onclick = () => openInlinePdf(p);
+      else { chip.style.opacity = ".5"; chip.style.cursor = "not-allowed"; }
+      grid.appendChild(chip);
+    });
+  }
+
+  document.getElementById("notesSection").style.display = "none";
+  document.getElementById("noteDetailSection").style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeNoteDetail() {
+  closeInlinePdf();
+  document.getElementById("noteDetailSection").style.display = "none";
+  document.getElementById("notesSection").style.display = "block";
+}
+
+function gDriveEmbed(url) {
+  if (!url) return "";
+  const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  return m ? "https://drive.google.com/file/d/" + m[1] + "/preview" : "";
+}
+
+function openInlinePdf(p) {
+  const eu = gDriveEmbed(p.driveLink);
+  if (!eu) { toast("Could not parse Google Drive link", "warning"); return; }
+  document.getElementById("pdfViewerTitle2").textContent = p.label || "PDF Document";
+  document.getElementById("pdfViewerSub").textContent = p.sub || "Google Drive";
+  document.getElementById("pdfDriveLink").href = p.driveLink;
+  const fr = document.getElementById("notePdfFrame");
+  const ld = document.getElementById("notePdfLoading");
+  const viewer = document.getElementById("notePdfViewer");
+  fr.src = ""; fr.style.display = "none"; ld.style.display = "flex";
+  viewer.classList.add("open");
+  fr.onload = () => { ld.style.display = "none"; fr.style.display = "block"; };
+  fr.src = eu;
+  setTimeout(() => { if (ld.style.display !== "none") { ld.style.display = "none"; fr.style.display = "block"; } }, 8000);
+  setTimeout(() => { viewer.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100);
+}
+
+function closeInlinePdf() {
+  const viewer = document.getElementById("notePdfViewer");
+  const fr = document.getElementById("notePdfFrame");
+  const ld = document.getElementById("notePdfLoading");
+  if (viewer) viewer.classList.remove("open");
+  if (fr) { fr.src = ""; fr.style.display = "none"; }
+  if (ld) ld.style.display = "flex";
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    if (document.getElementById("notePdfViewer").classList.contains("open")) closeInlinePdf();
+  }
+});
+
+initScrollUI();
+</script>
+</body>
+</html>

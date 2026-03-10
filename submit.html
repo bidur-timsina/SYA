@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Submit Copy — Shubha Yatra Academy</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="scroll-bar" id="scrollBar"></div>
+<div id="portalChrome"></div>
+
+<main class="content">
+  <div class="page-section" style="padding:24px 28px 80px; max-width:800px">
+
+    <div class="submit-hero">
+      <div class="welcome-greeting">Assignment Submission</div>
+      <div class="welcome-name">Submit Your Copy</div>
+      <div class="welcome-desc">Upload your handwritten copy or assignment for review. Your instructor will check and provide feedback through WhatsApp.</div>
+    </div>
+
+    <div class="submit-form-card">
+      <div class="form-field">
+        <label class="form-label" for="subjectField">Subject / Topic</label>
+        <input class="form-input" type="text" id="subjectField" placeholder="e.g. MS Word Assignment 1"/>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="notesField">Notes / Message (optional)</label>
+        <textarea class="form-input" id="notesField" placeholder="Any notes for the instructor…"></textarea>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Upload Method</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+          <a class="submit-btn" id="waSubmitBtn" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;">
+            📱 Submit via WhatsApp
+          </a>
+        </div>
+        <div style="font-size:.72rem;color:var(--text3);margin-top:10px;line-height:1.6;">
+          Clicking the button above will open WhatsApp with your details pre-filled. You can then attach photos of your copy directly in the chat.
+        </div>
+      </div>
+    </div>
+
+    <!-- Submission history placeholder -->
+    <div style="margin-top:32px;">
+      <div class="note-detail-section-label">Recent Submissions</div>
+      <div class="empty-state" style="padding:40px 20px;">
+        <div class="empty-state-icon">📋</div>
+        <h3>No submissions yet</h3>
+        <p>Your submitted copies will appear here once reviewed.</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<button class="btt" id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script src="shared.js"></script>
+<script>
+  const user = requireAuth();
+  if (user) {
+    document.getElementById("portalChrome").innerHTML = buildPageChrome("submit");
+  }
+
+  // Build WhatsApp link dynamically
+  function updateWALink() {
+    const subject = document.getElementById("subjectField").value.trim();
+    const noteMsg = document.getElementById("notesField").value.trim();
+    const uname = user ? user.name : "Student";
+    const uphone = user ? user.phone : "";
+
+    let msg = "Hello, I am submitting my copy.\n\n";
+    msg += "Name: " + uname + "\n";
+    if (uphone) msg += "Phone: " + uphone + "\n";
+    if (subject) msg += "Subject: " + subject + "\n";
+    if (noteMsg) msg += "Notes: " + noteMsg + "\n";
+    msg += "\n(I will attach photos of my copy below)";
+
+    const link = "https://wa.me/9851323086?text=" + encodeURIComponent(msg);
+    document.getElementById("waSubmitBtn").href = link;
+  }
+
+  document.getElementById("subjectField").addEventListener("input", updateWALink);
+  document.getElementById("notesField").addEventListener("input", updateWALink);
+  updateWALink();
+
+  initScrollUI();
+</script>
+</body>
+</html>

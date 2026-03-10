@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MCQ Practice — Shubha Yatra Academy</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    .ch-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px; }
+    .ch-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:24px 22px; cursor:pointer; position:relative; overflow:hidden; transition:transform .22s, box-shadow .22s, border-color .22s; animation:up .4s cubic-bezier(.16,1,.3,1) both; }
+    .ch-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; background:linear-gradient(90deg, var(--accent2), var(--violet)); transform:scaleX(0); transform-origin:left; transition:transform .25s cubic-bezier(.16,1,.3,1); }
+    .ch-card:hover { transform:translateY(-5px); box-shadow:0 18px 44px rgba(0,0,0,.4), 0 0 0 1px rgba(99,179,237,.15); border-color:rgba(99,179,237,.2); }
+    .ch-card:hover::after { transform:scaleX(1); }
+    .ch-card-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; margin-bottom:16px; }
+    .ch-card-title { font-family:'Cormorant Garamond', serif; font-size:1.1rem; font-weight:700; color:var(--text1); margin-bottom:6px; line-height:1.3; }
+    .ch-card-stats { display:flex; align-items:center; gap:12px; font-size:.7rem; color:var(--text3); margin-bottom:14px; }
+    .ch-card-stats span { display:flex; align-items:center; gap:4px; }
+    .ch-progress-bar { width:100%; height:4px; background:var(--border2); border-radius:99px; overflow:hidden; margin-bottom:10px; }
+    .ch-progress-fill { height:100%; border-radius:99px; background:linear-gradient(90deg, var(--emerald), var(--accent)); transition:width .6s cubic-bezier(.16,1,.3,1); }
+    .ch-progress-text { font-family:'JetBrains Mono', monospace; font-size:.62rem; color:var(--text3); display:flex; justify-content:space-between; }
+    .ch-card-arrow { position:absolute; top:22px; right:20px; font-size:1.1rem; color:var(--text3); transition:color .18s, transform .18s; }
+    .ch-card:hover .ch-card-arrow { color:var(--accent); transform:translateX(3px); }
+    .ch-card.completed { border-color:rgba(72,187,120,.25); }
+    .ch-done-badge { position:absolute; top:14px; right:14px; width:22px; height:22px; border-radius:50%; background:var(--emerald); color:#fff; font-size:.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; }
+    .mcq-chapter-bar { display:flex; align-items:center; gap:14px; margin-bottom:22px; flex-wrap:wrap; }
+    .mcq-back-btn { display:inline-flex; align-items:center; gap:7px; padding:9px 18px; border-radius:10px; border:1px solid var(--border2); background:var(--surface); font-family:'Syne', sans-serif; font-size:.76rem; font-weight:600; color:var(--text2); cursor:pointer; transition:all .18s; }
+    .mcq-back-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .mcq-chapter-name { font-family:'Cormorant Garamond', serif; font-size:1.3rem; font-weight:700; color:var(--text1); flex:1; }
+    .ch-card:nth-child(13n+1) .ch-card-icon { background:rgba(99,179,237,.1); }
+    .ch-card:nth-child(13n+2) .ch-card-icon { background:rgba(183,148,244,.1); }
+    .ch-card:nth-child(13n+3) .ch-card-icon { background:rgba(72,187,120,.1); }
+    .ch-card:nth-child(13n+4) .ch-card-icon { background:rgba(246,173,85,.1); }
+    .ch-card:nth-child(13n+5) .ch-card-icon { background:rgba(252,129,129,.1); }
+    .ch-card:nth-child(13n+6) .ch-card-icon { background:rgba(99,179,237,.1); }
+    .ch-card:nth-child(13n+7) .ch-card-icon { background:rgba(183,148,244,.1); }
+    .ch-card:nth-child(13n+8) .ch-card-icon { background:rgba(72,187,120,.1); }
+    .ch-card:nth-child(13n+9) .ch-card-icon { background:rgba(246,173,85,.1); }
+    .ch-card:nth-child(13n+10) .ch-card-icon { background:rgba(252,129,129,.1); }
+    .ch-card:nth-child(13n+11) .ch-card-icon { background:rgba(99,179,237,.1); }
+    .ch-card:nth-child(13n+12) .ch-card-icon { background:rgba(183,148,244,.1); }
+    .ch-card:nth-child(13n+13) .ch-card-icon { background:rgba(72,187,120,.1); }
+    @media(max-width:540px) { .ch-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="scroll-bar" id="scrollBar"></div>
+<div id="portalChrome"></div>
+
+<main class="content">
+
+  <!-- STEP 1: Chapter Selection -->
+  <div id="chapterView" class="page-section" style="padding:24px 28px 80px; max-width:1100px">
+    <div class="welcome-banner" style="margin-bottom:28px">
+      <div class="welcome-greeting">Computer Fundamental</div>
+      <div class="welcome-name" style="font-size:1.5rem">MCQ Practice</div>
+      <div class="welcome-desc">Select a chapter to start practising. 500 questions across 13 chapters.</div>
+    </div>
+    <div class="mcq-prog-box" style="margin-bottom:24px">
+      <div class="mcq-prog-header">
+        <div class="mcq-prog-lbl">Overall Progress</div>
+        <div class="mcq-prog-stats">
+          <span class="ps-correct" id="ovrC">0 correct</span>
+          <span class="ps-wrong"   id="ovrW">0 wrong</span>
+          <span class="ps-remain"  id="ovrR">500 remaining</span>
+        </div>
+      </div>
+      <div class="prog-track">
+        <div class="prog-correct" id="ovrPC" style="width:0%"></div>
+        <div class="prog-wrong"   id="ovrPW" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="ch-grid" id="chapterGrid"></div>
+  </div>
+
+  <!-- STEP 2: MCQ Questions -->
+  <div id="mcqView" style="display:none; padding:24px 28px 80px; max-width:960px" class="page-section">
+    <div class="mcq-chapter-bar">
+      <button class="mcq-back-btn" onclick="showChapters()">← Chapters</button>
+      <div class="mcq-chapter-name" id="mcqChapterName"></div>
+      <div class="score-pill" id="scorePill">Score: 0 / 0</div>
+    </div>
+    <div class="mcq-prog-box">
+      <div class="mcq-prog-header">
+        <div class="mcq-prog-lbl">Chapter Progress</div>
+        <div class="mcq-prog-stats">
+          <span class="ps-correct" id="psC">0 correct</span>
+          <span class="ps-wrong"   id="psW">0 wrong</span>
+          <span class="ps-remain"  id="psR">0 remaining</span>
+        </div>
+      </div>
+      <div class="prog-track">
+        <div class="prog-correct" id="progC" style="width:0%"></div>
+        <div class="prog-wrong"   id="progW" style="width:0%"></div>
+      </div>
+    </div>
+    <div id="mcqGrid"></div>
+    <div class="mcq-actions">
+      <button class="mcq-btn primary" onclick="resetChapter()">↺ Reset Chapter</button>
+      <button class="mcq-btn secondary" onclick="showChapters()">← Back to Chapters</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<button class="btt" id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script src="shared.js"></script>
+<script src="mcq-data.js"></script>
+<script>
+/* ╔═══════════════════════════════════════════════════════════════╗
+   ║                                                               ║
+   ║   📝  EDIT HERE — CHAPTERS                                   ║
+   ║                                                               ║
+   ║   Each chapter has: name, icon, from (first Q id), to (last) ║
+   ║                                                               ║
+   ║   To add a chapter:  copy any line, change name/icon/range    ║
+   ║   To rename:         just change the name string              ║
+   ║   To change range:   change from/to numbers                   ║
+   ║                                                               ║
+   ╚═══════════════════════════════════════════════════════════════╝ */
+
+const CHAPTERS = [
+  { name: "Computer Fundamental",     icon: "💻",  from: 1,   to: 500  },
+  // { name: "History of Computing",          icon: "📜",  from: 26,  to: 69  },
+  // { name: "Generations of Computers",      icon: "🔄",  from: 70,  to: 108 },
+  // { name: "Characteristics of Computers",  icon: "⚡",  from: 109, to: 138 },
+  // { name: "Types of Computers",            icon: "🖥️",  from: 139, to: 168 },
+  // { name: "Functions & Components",        icon: "🔧",  from: 169, to: 217 },
+  // { name: "Memory & Storage",              icon: "💾",  from: 218, to: 244 },
+  // { name: "Software",                      icon: "📀",  from: 245, to: 294 },
+  // { name: "Programming Languages",         icon: "👨‍💻", from: 295, to: 334 },
+  // { name: "Firmware & Cache",              icon: "🔩",  from: 335, to: 364 },
+  // { name: "Multimedia",                    icon: "🎬",  from: 365, to: 412 },
+  // { name: "File Management",               icon: "📁",  from: 413, to: 442 },
+  // { name: "Character Encoding",            icon: "🔤",  from: 443, to: 500 },
+  // ➕ Add more: { name: "New Chapter", icon: "📂", from: 501, to: 550 },
+];
+
+/* ╔═══════════════════════════════════════════════════════════════╗
+   ║                                                               ║
+   ║   🛑  STOP — Don't edit below                                ║
+   ║       Questions are in mcq-data.js                            ║
+   ║                                                               ║
+   ╚═══════════════════════════════════════════════════════════════╝ */
+
+const user = requireAuth();
+if (user) document.getElementById("portalChrome").innerHTML = buildPageChrome("mcq");
+
+const mcqs = (typeof MCQ_DATA !== "undefined" && MCQ_DATA.length) ? MCQ_DATA : [];
+let currentChapter = null;
+
+function getChapterQs(ch) {
+  return mcqs.filter(q => q.id >= ch.from && q.id <= ch.to);
+}
+
+// ── CHAPTER GRID ──
+function renderChapters() {
+  const grid = document.getElementById("chapterGrid"); grid.innerHTML = "";
+
+  CHAPTERS.forEach((ch, i) => {
+    const qs = getChapterQs(ch);
+    const total = qs.length;
+    const done = qs.filter(q => answered[q.id] !== undefined).length;
+    const correct = qs.filter(q => answered[q.id] === q.ans).length;
+    const wrong = done - correct;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const complete = done === total && total > 0;
+
+    const card = document.createElement("div");
+    card.className = "ch-card" + (complete ? " completed" : "");
+    card.style.animationDelay = (i * .05) + "s";
+    card.onclick = () => openChapter(ch);
+    card.innerHTML =
+      (complete ? '<div class="ch-done-badge">✓</div>' : '<div class="ch-card-arrow">→</div>') +
+      '<div class="ch-card-icon">' + ch.icon + '</div>' +
+      '<div class="ch-card-title">' + esc(ch.name) + '</div>' +
+      '<div class="ch-card-stats">' +
+        '<span>' + total + ' Qs</span>' +
+        (correct ? '<span style="color:var(--emerald)">✓ ' + correct + '</span>' : '') +
+        (wrong ? '<span style="color:var(--rose)">✕ ' + wrong + '</span>' : '') +
+      '</div>' +
+      '<div class="ch-progress-bar"><div class="ch-progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="ch-progress-text"><span>' + done + ' / ' + total + '</span><span>' + pct + '%</span></div>';
+    grid.appendChild(card);
+  });
+  updateOverall();
+}
+
+function updateOverall() {
+  const t = mcqs.length, d = mcqs.filter(q => answered[q.id] !== undefined).length;
+  const c = mcqs.filter(q => answered[q.id] === q.ans).length, w = d - c;
+  document.getElementById("ovrC").textContent = c + " correct";
+  document.getElementById("ovrW").textContent = w + " wrong";
+  document.getElementById("ovrR").textContent = (t - d) + " remaining";
+  document.getElementById("ovrPC").style.width = t ? ((c / t) * 100) + "%" : "0%";
+  document.getElementById("ovrPW").style.width = t ? ((w / t) * 100) + "%" : "0%";
+}
+
+// ── OPEN / CLOSE ──
+function openChapter(ch) {
+  currentChapter = ch;
+  document.getElementById("chapterView").style.display = "none";
+  document.getElementById("mcqView").style.display = "block";
+  document.getElementById("mcqChapterName").textContent = ch.icon + "  " + ch.name;
+  renderMCQ(); window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showChapters() {
+  currentChapter = null;
+  document.getElementById("mcqView").style.display = "none";
+  document.getElementById("chapterView").style.display = "block";
+  renderChapters(); window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ── RENDER QUESTIONS ──
+function renderMCQ() {
+  const list = getChapterQs(currentChapter);
+  const grid = document.getElementById("mcqGrid"); grid.innerHTML = "";
+  const L = ["A", "B", "C", "D"];
+  list.forEach((q, i) => {
+    const c = document.createElement("div"); c.className = "mcq-card";
+    c.style.animationDelay = (Math.min(i, 12) * .04) + "s";
+    const opts = (q.opts || []).map((o, oi) =>
+      '<button class="q-opt" id="o_' + q.id + '_' + oi + '" onclick="answerQ(' + q.id + ',' + oi + ',' + q.ans + ')">' +
+      '<span class="opt-ltr">' + L[oi] + '</span>' + esc(o) + '</button>'
+    ).join("");
+    c.innerHTML =
+      '<div class="q-tag">Q' + q.id + ' <span class="q-tag-divider"></span>' + esc(currentChapter.name) + '</div>' +
+      '<div class="q-text">' + esc(q.question) + '</div>' +
+      '<div class="q-options">' + opts + '</div>' +
+      '<div class="q-explanation" id="ex_' + q.id + '">💡 Correct: ' + L[q.ans] + ') ' + esc((q.opts || [])[q.ans] || "") + '</div>';
+    grid.appendChild(c);
+    if (answered[q.id] !== undefined) applyAns(q.id, answered[q.id], q.ans);
+  });
+  updateChapterProg(list); updatePill();
+}
+
+// ── ANSWER ──
+function answerQ(qId, sel, cor) {
+  if (answered[qId] !== undefined) return;
+  answered[qId] = sel; ss("answers", answered);
+  if (sel === cor) { streak++; if (streak > best) { best = streak; ss("best_streak", best); } if (streak >= 3) toast("🔥 " + streak + " in a row!", "success"); }
+  else { streak = 0; }
+  ss("streak", streak); applyAns(qId, sel, cor); updatePill();
+  updateChapterProg(getChapterQs(currentChapter));
+}
+window.answerQ = answerQ;
+
+function applyAns(qId, sel, cor) {
+  const q = mcqs.find(x => x.id === qId); if (!q) return;
+  (q.opts || []).forEach((_, oi) => {
+    const b = document.getElementById("o_" + qId + "_" + oi); if (!b) return;
+    b.disabled = true; if (oi === cor) b.classList.add("correct"); else if (oi === sel) b.classList.add("wrong");
+  });
+  const e = document.getElementById("ex_" + qId); if (e) e.style.display = "block";
+}
+
+function updatePill() {
+  const t = Object.keys(answered).length;
+  const c = Object.entries(answered).filter(([id, s]) => { const q = mcqs.find(x => x.id === parseInt(id)); return q && s === q.ans; }).length;
+  document.getElementById("scorePill").textContent = "Score: " + c + " / " + t;
+}
+
+function updateChapterProg(list) {
+  const t = list.length; if (!t) return;
+  const a = list.filter(q => answered[q.id] !== undefined), c = a.filter(q => answered[q.id] === q.ans).length, w = a.length - c;
+  document.getElementById("psC").textContent = c + " correct";
+  document.getElementById("psW").textContent = w + " wrong";
+  document.getElementById("psR").textContent = (t - a.length) + " remaining";
+  document.getElementById("progC").style.width = ((c / t) * 100) + "%";
+  document.getElementById("progW").style.width = ((w / t) * 100) + "%";
+  if (a.length === t) toast("Chapter complete! " + c + "/" + t + " correct", "success");
+}
+
+function resetChapter() {
+  if (!currentChapter) return;
+  getChapterQs(currentChapter).forEach(q => { delete answered[q.id]; });
+  ss("answers", answered); renderMCQ(); updatePill(); toast(currentChapter.name + " reset", "info");
+}
+window.resetChapter = resetChapter;
+
+document.addEventListener("keydown", e => { if (e.key === "Escape" && currentChapter) showChapters(); });
+if (mcqs.length) renderChapters();
+initScrollUI();
+</script>
+</body>
+</html>

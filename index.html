@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shubha Yatra Academy — Computer Operator</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="scroll-bar" id="scrollBar"></div>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="loginScreen">
+  <div class="login-ambient"></div>
+  <div class="login-grid"></div>
+  <div class="login-card">
+    <div class="login-badge"><span class="login-badge-dot"></span>Shubha Yatra Academy</div>
+    <div class="login-h1">Welcome Back</div>
+    <div class="login-sub">Enter your registered full name and phone number to access your Computer Operator course materials.</div>
+    <div class="form-field">
+      <label class="form-label" for="loginName">Full Name</label>
+      <input class="form-input" type="text" id="loginName" placeholder="Enter your full name" autocomplete="name" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div class="form-field">
+      <label class="form-label" for="loginPhone">Phone Number</label>
+      <input class="form-input" type="tel" id="loginPhone" placeholder="98XXXXXXXX" maxlength="15" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">Access My Course →</button>
+    <div class="login-status" id="loginStatus"></div>
+    <div class="login-footer">
+      Not enrolled? <a href="https://wa.me/9851323086?text=Hello%20I%20cant%20access%20website%20for%20computer%20operator%20course" target="_blank" rel="noopener">Contact us on WhatsApp →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PORTAL ══════════ -->
+<div id="portal" style="display:none">
+  <div id="portalChrome"></div>
+
+  <main class="content">
+    <div class="page-section" style="padding:24px 28px 80px">
+      <div class="welcome-banner">
+        <div class="welcome-greeting">Good to see you</div>
+        <div class="welcome-name" id="welcomeName">Student</div>
+        <div class="welcome-desc">Track your progress, watch lectures, practise MCQs, and access study notes — all in one place.</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrap">▶</div>
+          <div class="stat-val" id="statVW">0</div>
+          <div class="stat-lbl">Videos Watched</div>
+          <div class="stat-track"><div class="stat-fill" id="statVBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-wrap">◈</div>
+          <div class="stat-val" id="statTV">0</div>
+          <div class="stat-lbl">Total Videos</div>
+          <div class="stat-track"><div class="stat-fill" style="width:100%"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-wrap">✦</div>
+          <div class="stat-val" id="statMC">0</div>
+          <div class="stat-lbl">MCQ Correct</div>
+          <div class="stat-track"><div class="stat-fill" id="statMBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon-wrap">🔥</div>
+          <div class="stat-val" id="statST">0</div>
+          <div class="stat-lbl">MCQ Streak</div>
+          <div class="stat-track"><div class="stat-fill" id="statSBar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<button class="btt" id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script src="shared.js"></script>
+<script>
+  let videos = sampleVideos.slice();
+  let mcqs = [];
+
+  // Check if already logged in
+  const existingUser = getUser();
+  if (existingUser) {
+    showPortal(existingUser);
+    fetchAll();
+  }
+
+  function setLS(m, t) {
+    const e = document.getElementById("loginStatus");
+    e.textContent = m; e.className = "login-status " + t; e.style.display = "block";
+  }
+
+  async function doLogin() {
+    const n = document.getElementById("loginName").value.trim();
+    const p = document.getElementById("loginPhone").value.trim();
+    const btn = document.getElementById("loginBtn");
+    if (!n || !p) { setLS("Please enter both name and phone number.", "error"); return; }
+    btn.disabled = true; btn.textContent = "Verifying…";
+    setLS("Checking enrollment…", "loading");
+    try {
+      const d = await jsonp(API, { action: "login", name: n, phone: p });
+      if (d && d.access) {
+        const user = { name: d.name || n, phone: p };
+        sessionStorage.setItem("sya_u", JSON.stringify(user));
+        showPortal(user);
+        toast("Welcome, " + user.name + "!", "success");
+        await fetchAll();
+      } else {
+        setLS("❌ Credentials not found. Please contact us to enroll.", "error");
+        btn.disabled = false; btn.textContent = "Access My Course →";
+      }
+    } catch (e) {
+      setLS("⚠️ Connection error. Please try again.", "error");
+      btn.disabled = false; btn.textContent = "Access My Course →";
+    }
+  }
+
+  function showPortal(u) {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("portal").style.display = "block";
+    document.getElementById("portalChrome").innerHTML = buildPageChrome("home");
+    document.getElementById("welcomeName").textContent = u.name;
+  }
+
+  async function fetchAll() { await Promise.all([fetchVideos(), fetchMCQs()]); }
+
+  async function fetchVideos() {
+    try {
+      const d = await jsonp(API, { action: "videos" });
+      videos = (d && d.ok && Array.isArray(d.videos) && d.videos.length) ? d.videos : sampleVideos;
+    } catch { videos = sampleVideos; }
+    updateDash();
+  }
+
+  async function fetchMCQs() {
+    try {
+      const d = await jsonp(API, { action: "mcqs" });
+      mcqs = (d && d.ok && Array.isArray(d.mcqs)) ? d.mcqs : [];
+    } catch { mcqs = []; }
+    updateDash();
+  }
+
+  function updateDash() {
+    const tvids = videos.length;
+    const wc = videos.filter(v => watched.has(String(v.id || v.title))).length;
+    document.getElementById("statVW").textContent = wc;
+    document.getElementById("statTV").textContent = tvids;
+    document.getElementById("statVBar").style.width = tvids ? ((wc / tvids) * 100) + "%" : "0%";
+    const cc = Object.entries(answered).filter(([id, s]) => { const q = mcqs.find(x => x.id === parseInt(id, 10)); return q && s === q.ans; }).length;
+    document.getElementById("statMC").textContent = cc;
+    document.getElementById("statMBar").style.width = mcqs.length ? ((cc / mcqs.length) * 100) + "%" : "0%";
+    document.getElementById("statST").textContent = streak;
+    document.getElementById("statSBar").style.width = Math.min((streak / Math.max(best, 5)) * 100, 100) + "%";
+  }
+
+  initScrollUI();
+</script>
+</body>
+</html>
